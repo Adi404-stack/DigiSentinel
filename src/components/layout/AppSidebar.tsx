@@ -14,7 +14,9 @@ import {
   PanelLeft,
   X,
   Sparkles,
-  Zap
+  Zap,
+  Newspaper,
+  Smartphone
 } from 'lucide-react';
 import { AppPage, useApp } from '../../context/AppContext';
 
@@ -44,7 +46,8 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ isMobileOpen, setIsMobil
     profile,
     t,
     language,
-    openOnboarding
+    openOnboarding,
+    unreadNotificationCount
   } = useApp();
 
   const getSectionTitle = (key: 'main' | 'learning' | 'progress') => {
@@ -108,6 +111,18 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ isMobileOpen, setIsMobil
           id: 'lab',
           label: t('nav_lab'),
           icon: Terminal
+        },
+        {
+          id: 'simulations',
+          label: t('nav_simulations'),
+          icon: Smartphone,
+          badge: 'New'
+        },
+        {
+          id: 'news',
+          label: t('nav_news'),
+          icon: Newspaper,
+          badge: unreadNotificationCount > 0 ? `${unreadNotificationCount}` : 'New'
         }
       ]
     },

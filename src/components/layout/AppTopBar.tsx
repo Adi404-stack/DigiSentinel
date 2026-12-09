@@ -11,7 +11,8 @@ import {
   Check,
   User,
   SlidersHorizontal,
-  ChevronDown
+  ChevronDown,
+  Bell
 } from 'lucide-react';
 import { useApp, AppPage } from '../../context/AppContext';
 import { SupportedLanguage, FontSize } from '../../types/user';
@@ -33,13 +34,20 @@ export const AppTopBar: React.FC<AppTopBarProps> = ({ onOpenMobileMenu, onOpenSe
     toggleTheme,
     profile,
     openAssistant,
-    openOnboarding
+    openOnboarding,
+    newsNotifications,
+    unreadNotificationCount,
+    markNotificationRead,
+    markAllNotificationsRead,
+    setSelectedNewsArticleId
   } = useApp();
 
   const [isLangMenuOpen, setIsLangMenuOpen] = useState(false);
   const [isFontMenuOpen, setIsFontMenuOpen] = useState(false);
+  const [isNotifMenuOpen, setIsNotifMenuOpen] = useState(false);
   const langRef = useRef<HTMLDivElement>(null);
   const fontRef = useRef<HTMLDivElement>(null);
+  const notifRef = useRef<HTMLDivElement>(null);
 
   // Close dropdowns on outside click
   useEffect(() => {
@@ -49,6 +57,9 @@ export const AppTopBar: React.FC<AppTopBarProps> = ({ onOpenMobileMenu, onOpenSe
       }
       if (fontRef.current && !fontRef.current.contains(e.target as Node)) {
         setIsFontMenuOpen(false);
+      }
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setIsNotifMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -77,6 +88,10 @@ export const AppTopBar: React.FC<AppTopBarProps> = ({ onOpenMobileMenu, onOpenSe
         return language === 'mr' ? 'विषय अभ्यासक्रम' : language === 'hi' ? 'पाठ्यक्रम' : 'Curriculum Mastery';
       case 'lab':
         return language === 'mr' ? 'डिफेन्स सायबर लॅब' : language === 'hi' ? 'सुरक्षा लैब' : 'Defensive Cyber Lab';
+      case 'news':
+        return language === 'mr' ? 'डिजिटल बातम्या व अपडेट्स' : language === 'hi' ? 'डिजिटल समाचार और अपडेट' : 'Digital News & Updates';
+      case 'simulations':
+        return language === 'mr' ? 'रिअल-लाइफ सिमुलेशन' : language === 'hi' ? 'रीयल-लाइफ़ सिमुलेशन' : 'Real-Life Simulation Mode';
       case 'portfolio':
         return language === 'mr' ? 'कौशल्य पोर्टफोलिओ' : language === 'hi' ? 'पोर्टफोलियो' : 'Verified Portfolio';
       case 'practice':
@@ -233,6 +248,101 @@ export const AppTopBar: React.FC<AppTopBarProps> = ({ onOpenMobileMenu, onOpenSe
                   {fontSize === item.code && <Check className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />}
                 </button>
               ))}
+            </div>
+          )}
+        </div>
+
+        {/* Daily News & Safety Notifications Bell */}
+        <div className="relative" ref={notifRef}>
+          <button
+            onClick={() => {
+              setIsNotifMenuOpen(prev => !prev);
+              setIsLangMenuOpen(false);
+              setIsFontMenuOpen(false);
+            }}
+            className="relative p-2 rounded-xl bg-sentinel-850 border border-sentinel-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
+            title="Digital Safety Alerts & News Updates"
+            aria-label="Open safety notifications"
+          >
+            <Bell className="w-4 h-4 text-sky-500" />
+            {unreadNotificationCount > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">
+                {unreadNotificationCount > 9 ? '9+' : unreadNotificationCount}
+              </span>
+            )}
+          </button>
+
+          {isNotifMenuOpen && (
+            <div className="absolute right-0 mt-2 w-80 rounded-2xl bg-sentinel-900 border border-sentinel-800 shadow-2xl overflow-hidden z-50 animate-in fade-in slide-in-from-top-2">
+              <div className="px-4 py-2.5 border-b border-sentinel-800 flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-900 dark:text-white">
+                  Safety & News Alerts
+                </span>
+                {unreadNotificationCount > 0 && (
+                  <button
+                    onClick={markAllNotificationsRead}
+                    className="text-[11px] font-semibold text-sky-500 hover:underline"
+                  >
+                    Mark all read
+                  </button>
+                )}
+              </div>
+              <div className="max-h-72 overflow-y-auto divide-y divide-sentinel-850">
+                {newsNotifications.length === 0 ? (
+                  <div className="p-4 text-xs text-slate-500 text-center">
+                    No active safety alerts right now.
+                  </div>
+                ) : (
+                  newsNotifications.slice(0, 5).map(item => (
+                    <button
+                      key={item.id}
+                      onClick={() => {
+                        markNotificationRead(item.id);
+                        setSelectedNewsArticleId(item.articleId);
+                        setIsNotifMenuOpen(false);
+                        navigateTo('news');
+                      }}
+                      className={`w-full text-left px-4 py-3 hover:bg-sentinel-850 transition flex items-start gap-2.5 ${
+                        item.isRead ? 'opacity-70' : 'bg-sky-500/5'
+                      }`}
+                    >
+                      <span
+                        className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${
+                          item.isRead ? 'bg-slate-500' : 'bg-rose-500'
+                        }`}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-semibold text-slate-900 dark:text-white line-clamp-2">
+                          {item.title}
+                        </div>
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                          {item.category} • {item.createdAt}
+                        </div>
+                      </div>
+                    </button>
+                  ))
+                )}
+              </div>
+              <div className="p-2.5 border-t border-sentinel-800 bg-sentinel-950/60 flex items-center justify-between">
+                <button
+                  onClick={() => {
+                    setIsNotifMenuOpen(false);
+                    navigateTo('news');
+                  }}
+                  className="text-xs font-semibold text-sky-500 hover:underline"
+                >
+                  Open News Hub →
+                </button>
+                <button
+                  onClick={() => {
+                    setIsNotifMenuOpen(false);
+                    navigateTo('simulations');
+                  }}
+                  className="text-xs font-semibold text-emerald-500 hover:underline"
+                >
+                  Daily Simulation →
+                </button>
+              </div>
             </div>
           )}
         </div>

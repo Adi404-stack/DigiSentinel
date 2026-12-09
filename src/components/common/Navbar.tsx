@@ -16,7 +16,9 @@ import {
   Settings,
   ShieldCheck,
   Calendar,
-  HelpCircle
+  HelpCircle,
+  Newspaper,
+  Smartphone
 } from 'lucide-react';
 import { useApp, AppPage } from '../../context/AppContext';
 import { Logo } from './Logo';
@@ -51,6 +53,8 @@ export const Navbar: React.FC = () => {
     { page: 'topics', label: 'Learn', icon: BookOpen },
     { page: 'challenges', label: 'Challenges', icon: Calendar },
     { page: 'lab', label: 'Safety Lab', icon: ShieldCheck },
+    { page: 'simulations', label: 'Simulations', icon: Smartphone },
+    { page: 'news', label: 'News Hub', icon: Newspaper },
     { page: 'radar', label: 'Assessment', icon: Radar, highlight: true },
     { page: 'missions', label: 'Missions', icon: Briefcase },
     { page: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },

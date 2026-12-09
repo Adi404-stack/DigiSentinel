@@ -10,6 +10,11 @@ import { StorageService } from '../services/storageService';
 import { ScoringEngine } from '../services/scoringEngine';
 import { AdaptiveEngine } from '../services/adaptiveEngine';
 import { TRANSLATIONS } from '../data/translations';
+import { NewsArticle, NewsNotification, NotificationPreferences } from '../types/news';
+import { SimulationAttempt, SimulationBadge } from '../types/simulations';
+import { CURATED_NEWS_ARTICLES } from '../data/newsData';
+import { createNotificationsForArticles } from '../services/newsService';
+import { evaluateSimulationBadges } from '../services/simulationService';
 
 export type AppPage =
   | 'landing'
@@ -25,7 +30,9 @@ export type AppPage =
   | 'challenges'
   | 'topics'
   | 'lab'
-  | 'explore';
+  | 'explore'
+  | 'news'
+  | 'simulations';
 
 interface AppContextType {
   currentPage: AppPage;
@@ -80,6 +87,22 @@ interface AppContextType {
   addXP: (amount: number) => void;
   resetAllDemoData: () => void;
   triggerCelebration: () => void;
+
+  // News & Notifications State
+  newsNotifications: NewsNotification[];
+  unreadNotificationCount: number;
+  notificationPreferences: NotificationPreferences;
+  selectedNewsArticleId: string | null;
+  setSelectedNewsArticleId: (id: string | null) => void;
+  syncNewsNotifications: (articles: NewsArticle[]) => void;
+  markNotificationRead: (id: string) => void;
+  markAllNotificationsRead: () => void;
+  updateNotificationPreferences: (patch: Partial<NotificationPreferences>) => void;
+
+  // Real-Life Simulation Mode State
+  simulationAttempts: SimulationAttempt[];
+  simulationBadges: SimulationBadge[];
+  recordSimulationAttempt: (attempt: SimulationAttempt) => SimulationBadge[];
 }
 
 const AppContext = createContext<AppContextType | null>(null);
@@ -113,6 +136,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const startAssessment = (assessmentId: string) => setActiveAssessmentId(assessmentId);
   const closeAssessment = () => setActiveAssessmentId(null);
 
+  // News & Notification State
+  const [notificationPreferences, setNotificationPreferences] = useState<NotificationPreferences>(() =>
+    StorageService.getNotificationPreferences()
+  );
+  const [newsNotifications, setNewsNotifications] = useState<NewsNotification[]>(() => {
+    const saved = StorageService.getNewsNotifications();
+    if (saved.length > 0) return saved;
+    const prefs = StorageService.getNotificationPreferences();
+    return createNotificationsForArticles(CURATED_NEWS_ARTICLES, prefs, []);
+  });
+  const [selectedNewsArticleId, setSelectedNewsArticleId] = useState<string | null>(null);
+
+  // Simulation Mode State
+  const [simulationAttempts, setSimulationAttempts] = useState<SimulationAttempt[]>(() =>
+    StorageService.getSimulationAttempts()
+  );
+  const [simulationBadges, setSimulationBadges] = useState<SimulationBadge[]>(() =>
+    StorageService.getSimulationBadges()
+  );
+
   // Sync document root data-font-size, lang, and theme
   useEffect(() => {
     const root = document.documentElement;
@@ -136,7 +179,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       'landing', 'discovery', 'radar', 'radar_results',
       'missions', 'mission_workspace', 'practice',
       'dashboard', 'portfolio', 'profile',
-      'challenges', 'topics', 'lab', 'explore'
+      'challenges', 'topics', 'lab', 'explore',
+      'news', 'simulations'
     ];
 
     const syncHashToPage = () => {
@@ -159,6 +203,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     StorageService.saveCompetencies(competencies);
   }, [competencies]);
+
+  useEffect(() => {
+    StorageService.saveNewsNotifications(newsNotifications);
+  }, [newsNotifications]);
+
+  useEffect(() => {
+    StorageService.saveNotificationPreferences(notificationPreferences);
+  }, [notificationPreferences]);
+
+  useEffect(() => {
+    StorageService.saveSimulationAttempts(simulationAttempts);
+  }, [simulationAttempts]);
+
+  useEffect(() => {
+    StorageService.saveSimulationBadges(simulationBadges);
+  }, [simulationBadges]);
 
   useEffect(() => {
     StorageService.saveDiagnosticSubmissions(diagnosticSubmissions);
@@ -437,6 +497,46 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     triggerCelebration();
   };
 
+  const syncNewsNotifications = (articles: NewsArticle[]) => {
+    setNewsNotifications(prev => createNotificationsForArticles(articles, notificationPreferences, prev));
+  };
+
+  const markNotificationRead = (id: string) => {
+    setNewsNotifications(prev => prev.map(n => (n.id === id ? { ...n, isRead: true } : n)));
+  };
+
+  const markAllNotificationsRead = () => {
+    setNewsNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
+  };
+
+  const updateNotificationPreferences = (patch: Partial<NotificationPreferences>) => {
+    setNotificationPreferences(prev => ({ ...prev, ...patch }));
+  };
+
+  const recordSimulationAttempt = (attempt: SimulationAttempt): SimulationBadge[] => {
+    const nextAttempts = [...simulationAttempts, attempt];
+    setSimulationAttempts(nextAttempts);
+
+    const { updatedBadges, newlyUnlocked } = evaluateSimulationBadges(nextAttempts, simulationBadges);
+    if (newlyUnlocked.length > 0) {
+      setSimulationBadges(updatedBadges);
+      const badgeXp = newlyUnlocked.reduce((sum, b) => sum + b.xpBonus, 0);
+      if (badgeXp > 0) addXP(badgeXp);
+    }
+
+    if (attempt.isSafe) {
+      const xpEarned = Math.round(attempt.pointsEarned * 0.4) + (attempt.isDailyChallenge ? 30 : 0);
+      addXP(xpEarned);
+      triggerCelebration();
+    } else {
+      addXP(10); // Participation XP for reviewing the explanation
+    }
+
+    return newlyUnlocked;
+  };
+
+  const unreadNotificationCount = newsNotifications.filter(n => !n.isRead).length;
+
   const resetAllDemoData = () => {
     StorageService.resetToCleanState();
     setProfile(StorageService.getProfile());
@@ -445,6 +545,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setActiveMissionAttempt(null);
     setActiveMissionId(null);
     setMissionAttempts([]);
+    const freshPrefs = StorageService.getNotificationPreferences();
+    setNotificationPreferences(freshPrefs);
+    setNewsNotifications(createNotificationsForArticles(CURATED_NEWS_ARTICLES, freshPrefs, []));
+    setSelectedNewsArticleId(null);
+    setSimulationAttempts([]);
+    setSimulationBadges(StorageService.getSimulationBadges());
     setCurrentPage('landing');
   };
 
@@ -490,7 +596,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         finalizeMission,
         addXP,
         resetAllDemoData,
-        triggerCelebration
+        triggerCelebration,
+        newsNotifications,
+        unreadNotificationCount,
+        notificationPreferences,
+        selectedNewsArticleId,
+        setSelectedNewsArticleId,
+        syncNewsNotifications,
+        markNotificationRead,
+        markAllNotificationsRead,
+        updateNotificationPreferences,
+        simulationAttempts,
+        simulationBadges,
+        recordSimulationAttempt
       }}
     >
       {children}

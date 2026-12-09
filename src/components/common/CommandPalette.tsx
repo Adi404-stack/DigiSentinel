@@ -17,7 +17,9 @@ import {
   Database,
   Network,
   Activity,
-  X
+  X,
+  Newspaper,
+  Smartphone
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { soundService } from '../../services/soundService';
@@ -161,6 +163,24 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       icon: ShieldAlert,
       shortcut: 'L',
       action: () => navigateTo('lab')
+    },
+    {
+      id: 'nav_news',
+      category: 'Navigation',
+      title: 'Digital News & Updates',
+      description: 'Daily fraud alerts, tech innovations, and beginner-friendly Expert Analysis',
+      icon: Newspaper,
+      shortcut: 'N',
+      action: () => navigateTo('news')
+    },
+    {
+      id: 'nav_simulations',
+      category: 'Navigation',
+      title: 'Real-Life Simulation Mode',
+      description: 'Interactive 5-step scam & digital safety scenarios with realistic UI mockups',
+      icon: Smartphone,
+      shortcut: 'S',
+      action: () => navigateTo('simulations')
     },
     {
       id: 'nav_portfolio',

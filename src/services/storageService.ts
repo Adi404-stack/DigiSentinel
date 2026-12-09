@@ -4,6 +4,10 @@ import { MissionAttempt } from '../types/missions';
 import { INITIAL_ACHIEVEMENTS } from '../data/achievementsData';
 import { Competency } from '../types/skills';
 import { INITIAL_COMPETENCIES } from '../data/taxonomy';
+import { NewsNotification, NotificationPreferences } from '../types/news';
+import { SimulationAttempt, SimulationBadge } from '../types/simulations';
+import { NewsService } from './newsService';
+import { INITIAL_SIMULATION_BADGES } from '../data/simulationsData';
 
 const STORAGE_KEYS = {
   USER_PROFILE: 'digisentinel_profile_v1',
@@ -12,6 +16,10 @@ const STORAGE_KEYS = {
   DIAGNOSTIC_RESULT: 'digisentinel_diag_result_v1',
   MISSION_ATTEMPTS: 'digisentinel_mission_attempts_v1',
   COMPETENCIES: 'digisentinel_competencies_v1',
+  NEWS_NOTIFICATIONS: 'digisentinel_news_notifications_v1',
+  NOTIFICATION_PREFS: 'digisentinel_notification_prefs_v1',
+  SIMULATION_ATTEMPTS: 'digisentinel_sim_attempts_v1',
+  SIMULATION_BADGES: 'digisentinel_sim_badges_v1',
 };
 
 const DEFAULT_PROFILE: UserProfile = {
@@ -171,11 +179,92 @@ export class StorageService {
     localStorage.setItem(STORAGE_KEYS.MISSION_ATTEMPTS, JSON.stringify(list));
   }
 
+  public static getNewsNotifications(): NewsNotification[] {
+    try {
+      const data = localStorage.getItem(STORAGE_KEYS.NEWS_NOTIFICATIONS);
+      if (data) return JSON.parse(data);
+    } catch (e) {
+      console.warn(e);
+    }
+    return [];
+  }
+
+  public static saveNewsNotifications(notifications: NewsNotification[]): void {
+    try {
+      localStorage.setItem(STORAGE_KEYS.NEWS_NOTIFICATIONS, JSON.stringify(notifications));
+    } catch (e) {
+      console.warn(e);
+    }
+  }
+
+  public static getNotificationPreferences(): NotificationPreferences {
+    try {
+      const data = localStorage.getItem(STORAGE_KEYS.NOTIFICATION_PREFS);
+      if (data) {
+        return {
+          ...NewsService.getDefaultNotificationPreferences(),
+          ...JSON.parse(data),
+        };
+      }
+    } catch (e) {
+      console.warn(e);
+    }
+    return NewsService.getDefaultNotificationPreferences();
+  }
+
+  public static saveNotificationPreferences(prefs: NotificationPreferences): void {
+    try {
+      localStorage.setItem(STORAGE_KEYS.NOTIFICATION_PREFS, JSON.stringify(prefs));
+    } catch (e) {
+      console.warn(e);
+    }
+  }
+
+  public static getSimulationAttempts(): SimulationAttempt[] {
+    try {
+      const data = localStorage.getItem(STORAGE_KEYS.SIMULATION_ATTEMPTS);
+      if (data) return JSON.parse(data);
+    } catch (e) {
+      console.warn(e);
+    }
+    return [];
+  }
+
+  public static saveSimulationAttempts(attempts: SimulationAttempt[]): void {
+    try {
+      localStorage.setItem(STORAGE_KEYS.SIMULATION_ATTEMPTS, JSON.stringify(attempts));
+    } catch (e) {
+      console.warn(e);
+    }
+  }
+
+  public static getSimulationBadges(): SimulationBadge[] {
+    try {
+      const data = localStorage.getItem(STORAGE_KEYS.SIMULATION_BADGES);
+      if (data) return JSON.parse(data);
+    } catch (e) {
+      console.warn(e);
+    }
+    return INITIAL_SIMULATION_BADGES;
+  }
+
+  public static saveSimulationBadges(badges: SimulationBadge[]): void {
+    try {
+      localStorage.setItem(STORAGE_KEYS.SIMULATION_BADGES, JSON.stringify(badges));
+    } catch (e) {
+      console.warn(e);
+    }
+  }
+
   public static resetToCleanState(): void {
     localStorage.removeItem(STORAGE_KEYS.DIAGNOSTIC_SUBMISSIONS);
     localStorage.removeItem(STORAGE_KEYS.DIAGNOSTIC_ACTIVE_INDEX);
     localStorage.removeItem(STORAGE_KEYS.DIAGNOSTIC_RESULT);
     localStorage.removeItem(STORAGE_KEYS.MISSION_ATTEMPTS);
+    localStorage.removeItem(STORAGE_KEYS.NEWS_NOTIFICATIONS);
+    localStorage.removeItem(STORAGE_KEYS.NOTIFICATION_PREFS);
+    localStorage.removeItem(STORAGE_KEYS.SIMULATION_ATTEMPTS);
+    localStorage.removeItem(STORAGE_KEYS.SIMULATION_BADGES);
     localStorage.setItem(STORAGE_KEYS.COMPETENCIES, JSON.stringify(INITIAL_COMPETENCIES));
     this.saveProfile(DEFAULT_PROFILE);
   }

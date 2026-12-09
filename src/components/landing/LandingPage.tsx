@@ -20,7 +20,9 @@ import {
   BookOpen,
   Award,
   Zap,
-  Info
+  Info,
+  Newspaper,
+  Smartphone
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { SkillConstellation } from './SkillConstellation';
@@ -399,6 +401,20 @@ export const LandingPage: React.FC = () => {
               icon: Activity,
               page: 'dashboard' as const,
               badge: 'Personal Command Center'
+            },
+            {
+              title: 'Digital News & Updates Hub',
+              desc: 'Daily fraud alerts, cybersecurity advisories, and tech innovations paired with beginner-friendly Expert Analysis.',
+              icon: Newspaper,
+              page: 'news' as const,
+              badge: '7 Categories + Alerts'
+            },
+            {
+              title: 'Real-Life Simulation Mode',
+              desc: 'Practice 10 everyday threat scenarios across fictional Chat, SMS, Email, UPI, Social & Shopping screens.',
+              icon: Smartphone,
+              page: 'simulations' as const,
+              badge: '5-Step Interactive Labs'
             }
           ].map(feature => {
             const Icon = feature.icon;

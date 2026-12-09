@@ -19,6 +19,8 @@ import { ProfileSettingsPage } from './components/profile/ProfileSettingsPage';
 import { DailyChallengeArena } from './components/challenges/DailyChallengeArena';
 import { TopicMasteryPage } from './components/topics/TopicMasteryPage';
 import { DigitalSafetyLabPage } from './components/lab/DigitalSafetyLabPage';
+import { NewsUpdatesPage } from './components/news/NewsUpdatesPage';
+import { SimulationModePage } from './components/simulations/SimulationModePage';
 
 // 404 Fallback Component
 const NotFoundPage: React.FC<{ onHome: () => void }> = ({ onHome }) => (
@@ -62,6 +64,10 @@ export const AppContent: React.FC = () => {
         return <TopicMasteryPage />;
       case 'lab':
         return <DigitalSafetyLabPage />;
+      case 'news':
+        return <NewsUpdatesPage />;
+      case 'simulations':
+        return <SimulationModePage />;
       case 'missions':
         return <MissionLibraryPage />;
       case 'mission_workspace':
